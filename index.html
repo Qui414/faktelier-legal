@@ -1,1 +1,70 @@
-<!doctype html><meta charset="utf-8"><title>Faktelier</title><p><a href="terms.html">Terms of Service</a> · <a href="privacy.html">Privacy Policy</a></p>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Faktelier Publisher</title>
+<style>
+body{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:#0c0d14;color:#eef}
+main{max-width:640px;margin:40px auto;padding:0 20px}
+h1{font-size:28px;margin:0 0 4px}.sub{color:#9aa3b8;margin:0 0 28px}
+.card{background:#171925;border:1px solid #262a3a;border-radius:14px;padding:20px;margin-bottom:16px}
+.card h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:#9aa3b8;margin:0 0 14px}
+button{background:#fe2c55;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:16px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+select,textarea{width:100%;box-sizing:border-box;background:#0f1019;color:#eef;border:1px solid #30354a;border-radius:8px;padding:10px;font:inherit;margin:6px 0 12px}
+.acct{display:flex;align-items:center;gap:12px}.acct img{width:48px;height:48px;border-radius:50%}
+.ok{color:#5bff8a}.err{color:#ff6b81}.muted{color:#9aa3b8;font-size:14px}
+label{font-size:14px;color:#c5cbe0}.radio{display:flex;gap:18px;margin:6px 0 14px}
+footer{margin:30px 0;color:#6f7890;font-size:13px}footer a{color:#9aa3b8}
+</style></head><body><main>
+<h1>Faktelier Publisher</h1>
+<p class="sub">Private publishing tool of the Faktelier channel: sends our own physics-simulation videos to our own TikTok account.</p>
+
+<div class="card"><h2>1 · TikTok account</h2>
+ <div id="acct" class="muted">Checking connection…</div>
+ <p style="margin:14px 0 0"><button id="connect">Connect TikTok</button></p>
+</div>
+
+<div class="card"><h2>2 · Video</h2>
+ <label>Video (finished Faktelier short)</label><select id="video"></select>
+ <label>Caption</label><textarea id="cap" rows="3"></textarea>
+ <label>How to send</label>
+ <div class="radio"><label><input type="radio" name="mode" value="draft" checked> Upload as draft to TikTok inbox (video.upload)</label></div>
+ <div class="radio"><label><input type="radio" name="mode" value="post"> Post directly (video.publish)</label></div>
+ <div id="privbox" style="display:none"><label>Who can view</label><select id="priv"></select></div>
+ <button id="send" disabled>Send to TikTok</button>
+ <p id="status" class="muted"></p>
+</div>
+
+<footer><a href="terms.html">Terms of Service</a> · <a href="privacy.html">Privacy Policy</a> · The secret key and tokens stay on the operator's computer (local helper on 127.0.0.1); this page never sees them.</footer>
+</main>
+<script>
+const H='http://127.0.0.1:8765', $=id=>document.getElementById(id);
+async function j(p,o){const r=await fetch(H+p,o);return r.json()}
+let cfg=null, vids=[];
+async function load(){
+  try{cfg=await j('/config')}catch(e){$('acct').innerHTML='<span class="err">Local helper not running.</span>';return}
+  const me=await j('/me');
+  if(me.connected){
+    $('acct').innerHTML=`<div class="acct">${me.avatar?`<img src="${me.avatar}" alt="">`:''}<div><b>${me.name}</b> <span class="muted">@${me.username}</span><br><span class="ok">Connected</span></div></div>`;
+    $('connect').textContent='Reconnect';
+    $('priv').innerHTML=(me.privacy||[]).map(p=>`<option>${p}</option>`).join('');
+    $('send').disabled=false;
+  } else $('acct').textContent='Not connected yet.';
+  vids=await j('/videos');
+  $('video').innerHTML=vids.map(v=>`<option value="${v.key}">${v.title}</option>`).join('');
+  $('cap').value=vids[0]?vids[0].title+' Real physics simulation. #physics #satisfying #simulation':'';
+}
+$('video').onchange=()=>{const v=vids.find(v=>v.key==$('video').value);$('cap').value=v.title+' Real physics simulation. #physics #satisfying #simulation'};
+document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>$('privbox').style.display=r.value=='post'&&r.checked?'block':'none');
+$('connect').onclick=()=>{
+  const q=new URLSearchParams({client_key:cfg.client_key,scope:cfg.scopes,response_type:'code',redirect_uri:cfg.redirect,state:Math.random().toString(36).slice(2)});
+  location.href='https://www.tiktok.com/v2/auth/authorize/?'+q;
+};
+$('send').onclick=async()=>{
+  const mode=document.querySelector('input[name=mode]:checked').value;
+  $('send').disabled=true;$('status').className='muted';$('status').textContent='Uploading video to TikTok…';
+  const r=await j('/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:$('video').value,caption:$('cap').value,mode,privacy:$('priv').value})});
+  if(r.error){$('status').className='err';$('status').textContent='TikTok answered: '+r.error}
+  else{$('status').className='ok';$('status').textContent=r.status=='SEND_TO_USER_INBOX'?'Done: the video is in your TikTok inbox. Open the TikTok app to edit and post it.':'Done: '+r.status}
+  $('send').disabled=false;
+};
+load();
+</script></body></html>

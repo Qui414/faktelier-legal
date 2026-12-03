@@ -1,7 +1,11 @@
-<!doctype html><meta charset="utf-8"><title>Faktelier – TikTok connected</title>
-<body style="font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px">
-<h1>Faktelier Publisher</h1><p id="m">Processing…</p>
+<!doctype html><meta charset="utf-8"><title>Faktelier Publisher – connecting</title>
+<body style="margin:0;font-family:system-ui,sans-serif;background:#0c0d14;color:#eef"><main style="max-width:640px;margin:40px auto;padding:0 20px">
+<h1>Faktelier Publisher</h1><p id="m">Connecting your TikTok account…</p></main>
 <script>
-const p=new URLSearchParams(location.search);
-document.getElementById('m').textContent = p.get('code') ? 'TikTok account connected. Copy this code back into the Faktelier Publisher tool: ' + p.get('code') : (p.get('error') ? 'Error: ' + p.get('error') : 'No authorization code received.');
+const p=new URLSearchParams(location.search), m=document.getElementById('m');
+if(p.get('error')) m.textContent='TikTok returned: '+p.get('error');
+else if(p.get('code')) fetch('http://127.0.0.1:8765/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:p.get('code')})})
+  .then(r=>r.json()).then(r=>{ if(r.error) m.textContent='Could not connect: '+r.error; else location.href='../?connected=1'; })
+  .catch(()=>m.textContent='Local helper not running.');
+else m.textContent='No authorization code received.';
 </script></body>
