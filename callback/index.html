@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>Faktelier – TikTok connected</title>
+<body style="font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px">
+<h1>Faktelier Publisher</h1><p id="m">Processing…</p>
+<script>
+const p=new URLSearchParams(location.search);
+document.getElementById('m').textContent = p.get('code') ? 'TikTok account connected. Copy this code back into the Faktelier Publisher tool: ' + p.get('code') : (p.get('error') ? 'Error: ' + p.get('error') : 'No authorization code received.');
+</script></body>
